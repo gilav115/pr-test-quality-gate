@@ -22,7 +22,7 @@ const DEFAULTS: Config = {
   },
   risk: {
     criticalPaths: [],
-    ignorePaths: ['docs/**', '**/*.md', '**/*.json', '**/*.yml', '**/*.yaml'],
+    ignorePaths: ['docs/**', '**/*.md', '**/*.json', '**/*.yml', '**/*.yaml', 'dist/**'],
   },
   rules: {
     failOnTestFailure: true,

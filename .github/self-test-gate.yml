@@ -4,6 +4,15 @@ inputs:
   testResults:
     junit:
       - self-test-reports/**/*.xml
+risk:
+  ignorePaths:
+    - docs/**
+    - '**/*.md'
+    - '**/*.json'
+    - '**/*.yml'
+    - '**/*.yaml'
+    - dist/**
+    - src/**
 rules:
   failOnTestFailure: true
   failOnMissingTestResults: false

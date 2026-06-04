@@ -53049,7 +53049,7 @@ const DEFAULTS = {
     },
     risk: {
         criticalPaths: [],
-        ignorePaths: ['docs/**', '**/*.md', '**/*.json', '**/*.yml', '**/*.yaml'],
+        ignorePaths: ['docs/**', '**/*.md', '**/*.json', '**/*.yml', '**/*.yaml', 'dist/**'],
     },
     rules: {
         failOnTestFailure: true,
@@ -54215,6 +54215,11 @@ function classifyFile(filename, testFilePatterns, ignorePatterns) {
     if (filename.match(/\.(md|txt|rst|adoc)$/)) {
         return 'docs';
     }
+    // Dotfiles with no code extension (.gitignore, .eslintignore, .editorconfig, etc.)
+    const basename = filename.split('/').pop() ?? filename;
+    if (basename.startsWith('.') && !basename.match(/\.(ts|tsx|js|jsx|py|go|rb|java|rs|c|cpp|h|cs|vue|svelte)$/)) {
+        return 'config';
+    }
     return 'production';
 }
 
@@ -54789,7 +54794,7 @@ async function writeStepSummary(report) {
                         : `${(0, decision_2.computeLineCoveragePct)(a.coveredLines.length, a.changedLineCount)}%`;
                 return [
                     `\`${a.file}\``,
-                    `${a.evidenceScore.basis} (${a.evidenceScore.score})`,
+                    a.evidenceScore.basis,
                     cov,
                     a.isCriticalPath ? '⚠️' : '—',
                 ];
@@ -54818,7 +54823,7 @@ async function writeStepSummary(report) {
     ])
         .addHeading('Inputs', 3)
         .addTable([
-        [{ data: 'Artefact', header: true }, { data: 'Status', header: true }],
+        [{ data: 'Artifact', header: true }, { data: 'Status', header: true }],
         ...inputRows,
     ])
         .addRaw(`\n**Policy rules applied:** ${rulesNote}\n\n`)
@@ -55253,7 +55258,7 @@ function renderMarkdown(report) {
             const crit = area.isCriticalPath ? '⚠️' : '—';
             const cov = area.fileType === 'production' ? formatCoverage(area) : 'n/a';
             const evidence = area.fileType === 'production'
-                ? `${BASIS_LABEL[area.evidenceScore.basis]} (${area.evidenceScore.score})`
+                ? BASIS_LABEL[area.evidenceScore.basis]
                 : 'n/a';
             lines.push(`| \`${area.file}\` | ${area.lineRange.start}–${area.lineRange.end} | ${crit} | ${cov} | ${evidence} |`);
         }

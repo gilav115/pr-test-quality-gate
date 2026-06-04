@@ -64,7 +64,7 @@ export function renderMarkdown(report: Report): string {
       const crit = area.isCriticalPath ? '⚠️' : '—'
       const cov = area.fileType === 'production' ? formatCoverage(area) : 'n/a'
       const evidence = area.fileType === 'production'
-        ? `${BASIS_LABEL[area.evidenceScore.basis]} (${area.evidenceScore.score})`
+        ? BASIS_LABEL[area.evidenceScore.basis]
         : 'n/a'
       lines.push(
         `| \`${area.file}\` | ${area.lineRange.start}–${area.lineRange.end} | ${crit} | ${cov} | ${evidence} |`

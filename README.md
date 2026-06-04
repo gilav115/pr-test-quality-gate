@@ -102,6 +102,8 @@ See [`.github/examples/`](.github/examples/) for complete workflow examples and 
 | `failOnMissingCoverage` | `false` | Red when configured but no files found |
 | `requireTestEvidenceForProductionChanges` | `true` | Orange when a production file has no related tests in results |
 | `minimumChangedLineCoverage` | `null` | Red when changed-line coverage falls below this % |
+| `warnOnWeakAssertions` | `true` | Enables AI crew finding for shallow or missing assertions (crew must be enabled) |
+| `warnOnPoorTestability` | `true` | Enables AI crew finding for hard-to-test code patterns (crew must be enabled) |
 
 ## Inputs
 
