@@ -1,0 +1,10 @@
+version: 1
+mode: report-only
+inputs:
+  testResults:
+    junit:
+      - self-test-reports/**/*.xml
+rules:
+  failOnTestFailure: true
+  failOnMissingTestResults: false
+  failOnMissingCoverage: false

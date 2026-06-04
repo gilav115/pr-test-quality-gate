@@ -1,0 +1,39 @@
+name: 'PR Test Quality Gate'
+description: 'Evidence-based test quality judgement for pull requests'
+author: 'gilav115'
+
+branding:
+  icon: 'shield'
+  color: 'green'
+
+inputs:
+  config:
+    description: 'Path to configuration file'
+    required: false
+    default: '.github/test-quality-gate.yml'
+  github-token:
+    description: 'GitHub token for PR diff and comment access'
+    required: true
+    default: ${{ github.token }}
+  openai-api-key:
+    description: 'OpenAI API key for crew analysis'
+    required: false
+  anthropic-api-key:
+    description: 'Anthropic API key for crew analysis'
+    required: false
+
+outputs:
+  gate-status:
+    description: 'Verdict: green, orange, or red'
+  report-path:
+    description: 'Path to the written Markdown report'
+  json-report-path:
+    description: 'Path to the written JSON report'
+  html-report-path:
+    description: 'Path to the self-contained HTML report (suitable as a CI artefact)'
+  findings-count:
+    description: 'Total number of validated findings'
+
+runs:
+  using: 'node20'
+  main: 'dist/index.js'

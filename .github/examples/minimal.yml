@@ -1,0 +1,52 @@
+# Minimal example — reports test failures, no blocking, no coverage.
+#
+# Use this as a starting point. The gate runs in report-only mode so it
+# never blocks the PR; it only writes a Markdown report.
+#
+# Requirements:
+#   * Tests must produce a JUnit XML file before this step runs.
+#   * No coverage input is needed for this example.
+
+name: Test Quality Gate (minimal)
+
+on:
+  pull_request:
+
+jobs:
+  quality-gate:
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+      pull-requests: read
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run tests
+        run: npm test -- --reporters=jest-junit
+        env:
+          JEST_JUNIT_OUTPUT_DIR: ./reports
+          JEST_JUNIT_OUTPUT_NAME: results.xml
+
+      - name: PR Test Quality Gate
+        uses: gilav115/pr-test-quality-gate@v1
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      # The gate writes two report files you can upload as artifacts.
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-quality-report
+          path: |
+            test-quality-report.md
+            test-quality-report.json

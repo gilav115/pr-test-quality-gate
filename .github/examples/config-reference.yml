@@ -1,0 +1,170 @@
+# Full configuration reference for .github/test-quality-gate.yml
+#
+# Copy this file to .github/test-quality-gate.yml and remove the options
+# you don't need. All keys are optional; unset keys fall back to defaults.
+#
+# Place the config at the path specified by the `config` action input
+# (default: .github/test-quality-gate.yml).
+
+version: 1
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Blocking mode
+# ─────────────────────────────────────────────────────────────────────────────
+#
+# report-only    Always exits 0; gate result is informational only.
+# block-on-red   Fails the check when gate status is red.
+# block-on-orange Fails the check when gate status is orange or red.
+#
+# Default: report-only
+mode: block-on-red
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Artefact inputs
+# ─────────────────────────────────────────────────────────────────────────────
+#
+# Glob patterns are resolved relative to the repository root (GITHUB_WORKSPACE).
+# Arrays replace the corresponding defaults entirely.
+
+inputs:
+  testResults:
+    # JUnit XML files produced by your test runner.
+    # Compatible with Jest (jest-junit), pytest (--junit-xml), Maven Surefire,
+    # Gradle, Go (go-junit-report), and xUnit (.NET).
+    junit:
+      - reports/**/*.xml
+
+  coverage:
+    # LCOV .info files produced by Istanbul/nyc, pytest-cov, or lcov.
+    lcov:
+      - coverage/lcov.info
+
+    # Cobertura and JaCoCo parsers are planned for a future release.
+    # cobertura:
+    #   - coverage/cobertura.xml
+    # jacoco:
+    #   - build/reports/jacoco/test/jacocoTestReport.xml
+
+  # Glob patterns that identify test files. Used to classify changed files
+  # into production / test / config / docs categories.
+  #
+  # Default patterns cover TypeScript/JavaScript, Python, Go, and Java.
+  testFiles:
+    - '**/*.test.ts'
+    - '**/*.spec.ts'
+    - '**/*.test.js'
+    - '**/*.spec.js'
+    - 'tests/**/*.py'
+    - '**/*_test.go'
+    - '**/*Test.java'
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Risk configuration
+# ─────────────────────────────────────────────────────────────────────────────
+
+risk:
+  # Files matching these globs are flagged as critical path.
+  # The evidence bar is raised: a score below 50 incurs an extra -15 penalty,
+  # and weak/none evidence on a critical path generates an orange finding.
+  criticalPaths:
+    - 'src/auth/**'
+    - 'src/payments/**'
+    - 'src/billing/**'
+
+  # Files matching these globs are classified as 'docs' and treated as
+  # low-signal noise. No evidence scoring is applied.
+  ignorePaths:
+    - 'docs/**'
+    - '**/*.md'
+    - '**/*.json'
+    - '**/*.yml'
+    - '**/*.yaml'
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Gate rules
+# ─────────────────────────────────────────────────────────────────────────────
+
+rules:
+  # Red when test result artefacts contain failures.
+  # Only fires when test results were actually supplied (status: found).
+  failOnTestFailure: true
+
+  # Red when test result artefact patterns were configured but no files were found.
+  # Useful for catching pipelines that forgot to run tests.
+  failOnMissingTestResults: false
+
+  # Red when coverage artefact patterns were configured but no files were found.
+  failOnMissingCoverage: false
+
+  # Orange when a production file has no related tests in the supplied results,
+  # measured by name matching (foo.ts <-> foo.test.ts / foo.spec.ts).
+  # Only fires when test results are present (not when they are not configured).
+  requireTestEvidenceForProductionChanges: true
+
+  # Minimum % of changed lines that must be covered by the supplied coverage data.
+  # Set to null to disable. When set, files below this threshold produce a red status.
+  # Example: 80 means 80% of all changed lines across production files must be covered.
+  minimumChangedLineCoverage: null
+
+  # What to do when minimumChangedLineCoverage is set but no coverage artefact was found.
+  # warn  → orange (default)
+  # fail  → red
+  missingCoverageWithThreshold: warn
+
+  # The following rules configure AI crew behaviour but are not yet enforced
+  # by the deterministic engine. They are reserved for future use.
+  warnOnWeakAssertions: true
+  warnOnPoorTestability: true
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# AI crew
+# ─────────────────────────────────────────────────────────────────────────────
+#
+# Three optional specialists add qualitative findings on top of the
+# deterministic engine. Set enabled: true and provide an API key via
+# the openai-api-key or anthropic-api-key action inputs.
+#
+# If the crew fails (network error, rate limit, invalid key), the action
+# continues with deterministic results only and logs a warning.
+
+crew:
+  enabled: false
+
+  # Default provider and model for all specialists.
+  provider: openai          # openai | anthropic
+  defaultModel: gpt-4o-mini
+
+  # Each specialist can override provider, model, apiKey, and instructions.
+  # Omit a specialist config to use the crew-level defaults above.
+
+  changeAndRiskMapper:
+    enabled: true
+    # model: gpt-4o
+    # instructions: "Flag any change to authentication flows as high priority."
+
+  testEvidenceAnalyst:
+    enabled: true
+    # model: gpt-4o
+
+  codeAndTestQualityReviewer:
+    enabled: true
+    # model: gpt-4o
+    # instructions: "Focus on auth and payment code. Ignore style concerns."
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Report output
+# ─────────────────────────────────────────────────────────────────────────────
+
+output:
+  # Paths are relative to the repository root.
+  markdown: test-quality-report.md
+  json: test-quality-report.json
+
+  # Post the Markdown report as a PR comment (not yet implemented).
+  prComment: false
+  prCommentUpdateExisting: true

@@ -1,0 +1,64 @@
+# AI crew example — three specialists run after the deterministic engine.
+#
+# Demonstrates:
+#   * Enabling the full AI crew (Change and Risk Mapper, Test Evidence Analyst,
+#     Code and Test Quality Reviewer)
+#   * Passing API keys via repository secrets
+#   * Per-specialist model override (using a cheaper model for the first pass)
+#   * block-on-orange mode: the check fails on any uncertain evidence
+#
+# The crew adds qualitative findings on top of the deterministic checks.
+# If the crew fails (network error, invalid key), the action continues
+# with deterministic results only and logs a warning.
+#
+# Supported providers: openai, anthropic
+# See .github/examples/config-reference.yml for the full crew config options.
+
+name: Test Quality Gate (with AI crew)
+
+on:
+  pull_request:
+
+jobs:
+  quality-gate:
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+      pull-requests: read
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run tests with coverage
+        run: |
+          npm test -- \
+            --reporters=jest-junit \
+            --coverage \
+            --coverageReporters=lcov
+        env:
+          JEST_JUNIT_OUTPUT_DIR: ./reports
+          JEST_JUNIT_OUTPUT_NAME: results.xml
+
+      - name: PR Test Quality Gate
+        uses: gilav115/pr-test-quality-gate@v1
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          openai-api-key: ${{ secrets.OPENAI_API_KEY }}
+          # anthropic-api-key: ${{ secrets.ANTHROPIC_API_KEY }}
+
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-quality-report
+          path: |
+            test-quality-report.md
+            test-quality-report.json

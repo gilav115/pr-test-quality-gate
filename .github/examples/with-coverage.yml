@@ -1,0 +1,61 @@
+# Full example — JUnit XML + LCOV coverage, blocking on red.
+#
+# Demonstrates:
+#   * Collecting test results (JUnit XML) and coverage (LCOV)
+#   * block-on-red mode: the check fails when status is red
+#   * minimumChangedLineCoverage: PRs that drop changed-line coverage below
+#     70% will receive a red status
+#   * Critical paths: changes to src/auth/** or src/payments/** raise the
+#     evidence bar and are highlighted in the report
+#
+# The matching config file is at .github/test-quality-gate.yml (see
+# .github/examples/config-reference.yml for a full annotated example).
+
+name: Test Quality Gate
+
+on:
+  pull_request:
+
+jobs:
+  quality-gate:
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+      pull-requests: read
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install dependencies
+        run: npm ci
+
+      # Jest with JUnit reporter and LCOV coverage output.
+      # Adjust the commands for your language and test runner.
+      - name: Run tests with coverage
+        run: |
+          npm test -- \
+            --reporters=jest-junit \
+            --coverage \
+            --coverageReporters=lcov
+        env:
+          JEST_JUNIT_OUTPUT_DIR: ./reports
+          JEST_JUNIT_OUTPUT_NAME: results.xml
+
+      - name: PR Test Quality Gate
+        uses: gilav115/pr-test-quality-gate@v1
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-quality-report
+          path: |
+            test-quality-report.md
+            test-quality-report.json
