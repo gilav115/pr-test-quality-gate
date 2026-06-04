@@ -229,7 +229,7 @@ async function writeStepSummary(report: Report): Promise<void> {
               : `${computeLineCoveragePct(a.coveredLines.length, a.changedLineCount)}%`
           return [
             `\`${a.file}\``,
-            `${a.evidenceScore.basis} (${a.evidenceScore.score})`,
+            a.evidenceScore.basis,
             cov,
             a.isCriticalPath ? '⚠️' : '—',
           ]
@@ -260,7 +260,7 @@ async function writeStepSummary(report: Report): Promise<void> {
     ])
     .addHeading('Inputs', 3)
     .addTable([
-      [{ data: 'Artefact', header: true }, { data: 'Status', header: true }],
+      [{ data: 'Artifact', header: true }, { data: 'Status', header: true }],
       ...inputRows,
     ])
     .addRaw(`\n**Policy rules applied:** ${rulesNote}\n\n`)

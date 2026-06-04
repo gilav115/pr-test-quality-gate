@@ -104,5 +104,10 @@ export function classifyFile(
   if (filename.match(/\.(md|txt|rst|adoc)$/)) {
     return 'docs'
   }
+  // Dotfiles with no code extension (.gitignore, .eslintignore, .editorconfig, etc.)
+  const basename = filename.split('/').pop() ?? filename
+  if (basename.startsWith('.') && !basename.match(/\.(ts|tsx|js|jsx|py|go|rb|java|rs|c|cpp|h|cs|vue|svelte)$/)) {
+    return 'config'
+  }
   return 'production'
 }
